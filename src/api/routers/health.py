@@ -25,8 +25,8 @@ def health_check():
         df_opt = query_df("SELECT COUNT(*) as count FROM strangle_screener_ranks")
         if not df_opt.empty:
             options_count = int(df_opt["count"].iloc[0])
-    except Exception as e:
-        db_status = f"error: {str(e)}"
+    except Exception:
+        db_status = "error"
 
     return {
         "status": "healthy" if db_status == "connected" else "degraded",
