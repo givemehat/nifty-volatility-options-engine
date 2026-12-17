@@ -22,6 +22,7 @@ The interactive web dashboard is deployed and running live on **GitHub Pages**:
 ### Key Features Live in Browser:
 - **📈 Realized Volatility Forecasting (Module 1)**: Interactive asset switcher (NIFTY 50, Bank Nifty, Reliance, TCS, etc.), lookback window slider, live Plotly line comparisons, model comparison toggles (HAR, Cluster-HAR, Sector-HAR, PCA-Backfill, LightGBM, XGBoost), Leaderboard with $R^2$/QLIKE/RMSE/MAE ranking, Diebold-Mariano test heatmap, and Jump decomposition.
 - **⚡ Options Liquidity & Short-Strangle Screener (Module 2)**: DTE filters, Min Liquidity slider, Ranked Short-Strangle setups, Interactive Black-Scholes P&L Payoff curve visualizer with breakevens and profit zones, and Intraday Open Interest Divergence tracker with institutional writing anomaly markers.
+- **📘 Options Greeks & Payoff Walkthrough**: [Read the beginner-friendly guide](docs/greeks-walkthrough.md) to understand Black–Scholes inputs, Delta/Gamma/Vega/Theta, implied volatility, and the short-strangle expiration payoff chart.
 - **🏛️ Math & Architecture Documentation**: Full LaTeX mathematical formulas and system specifications.
 
 ---
