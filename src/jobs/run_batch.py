@@ -8,6 +8,7 @@ import argparse
 from datetime import datetime
 from src.module_volatility.pipeline import run_volatility_pipeline
 from src.module_options.pipeline import run_options_pipeline
+from src.common.storage import is_sync_enabled, upload_artifacts
 
 def main():
     parser = argparse.ArgumentParser(description="AlphaGrey Batch Analytics Job Runner")
@@ -16,6 +17,11 @@ def main():
         choices=["all", "volatility", "options"],
         default="all",
         help="Module to execute: 'all', 'volatility', or 'options'"
+    )
+    parser.add_argument(
+        "--skip-sync",
+        action="store_true",
+        help="Skip uploading DuckDB/Parquet artifacts to S3/R2 after batch completion"
     )
     args = parser.parse_args()
 
@@ -36,6 +42,14 @@ def main():
             print(f"Options Pipeline Result: {res_opt}")
         except Exception as e:
             print(f"Error in Options Pipeline: {e}")
+
+    if not args.skip_sync and is_sync_enabled():
+        print("\n--- Syncing Artifacts to S3/R2 ---")
+        try:
+            sync_res = upload_artifacts()
+            print(f"Artifact Sync Result: {sync_res}")
+        except Exception as e:
+            print(f"Error syncing artifacts to S3/R2: {e}")
 
     print(f"\n[{datetime.now().isoformat()}] Batch Job Completed Successfully!")
 

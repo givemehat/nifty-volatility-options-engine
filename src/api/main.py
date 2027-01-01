@@ -2,17 +2,37 @@
 Main FastAPI Application Entrypoint for AlphaGrey Analytics Engine.
 """
 
+from contextlib import asynccontextmanager
+import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from src.api.limiter import limiter
 from src.api.routers import health, volatility, options, batch
+from src.common.storage import download_artifacts, is_sync_enabled
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Sync read-only DuckDB and Parquet artifacts from S3/R2 on container startup."""
+    if is_sync_enabled():
+        logger.info("S3/R2 sync enabled; downloading artifacts before serving traffic...")
+        try:
+            result = download_artifacts()
+            logger.info("Startup artifact sync completed: %s", result)
+        except Exception as exc:
+            logger.error("Startup artifact sync failed: %s", exc)
+    yield
+
 
 app = FastAPI(
     title="AlphaGrey - NIFTY Volatility & Options Liquidity Engine",
     description="Quantitative Realized Volatility Forecasting (HAR/ML/DM-tests) & Short-Strangle Liquidity Screener",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # Attach SlowAPI rate limiter state
