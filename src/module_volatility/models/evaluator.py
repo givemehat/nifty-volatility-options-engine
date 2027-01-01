@@ -59,13 +59,19 @@ def evaluate_volatility_models(
     except Exception as e:
         print(f"HAR fit failed: {e}")
 
+    def _fallback_to_har(model_name: str) -> None:
+        if "HAR" in models:
+            models[model_name] = np.copy(models["HAR"])
+        else:
+            print(f"{model_name} skipped: inputs missing and HAR fallback unavailable.")
+
     # 2. Cluster-HAR
     try:
         if df_cluster_rv is not None and not df_cluster_rv.empty:
             c_har = ClusterHAR().fit(train_df, df_cluster_rv)
             models["Cluster-HAR"] = c_har.predict_df(test_df, df_cluster_rv)
         else:
-            models["Cluster-HAR"] = models.get("HAR", np.copy(actual_rv))
+            _fallback_to_har("Cluster-HAR")
     except Exception as e:
         print(f"Cluster-HAR fit failed: {e}")
 
@@ -75,7 +81,7 @@ def evaluate_volatility_models(
             s_har = SectorHAR().fit(train_df, df_sector_rv)
             models["Sector-HAR"] = s_har.predict_df(test_df, df_sector_rv)
         else:
-            models["Sector-HAR"] = models.get("HAR", np.copy(actual_rv))
+            _fallback_to_har("Sector-HAR")
     except Exception as e:
         print(f"Sector-HAR fit failed: {e}")
 
@@ -99,6 +105,13 @@ def evaluate_volatility_models(
         models["XGBoost"] = xgb_model.predict_df(test_df)
     except Exception as e:
         print(f"XGBoost fit failed: {e}")
+
+    if not models:
+        return {
+            "forecasts": pd.DataFrame(),
+            "leaderboard": pd.DataFrame(),
+            "dm_tests": pd.DataFrame(),
+        }
 
     # 1. Build Forecasts DataFrame
     forecast_rows = []
