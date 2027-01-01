@@ -2,6 +2,7 @@
 Configuration settings for AlphaGrey quantitative analytics engine.
 """
 
+import os
 from pathlib import Path
 from typing import Dict, List
 
@@ -91,3 +92,13 @@ OPTIONS_PARAMS = {
 
 # API Rate Limiter Defaults
 API_RATE_LIMIT = "60/minute"
+
+# Database Access Mode (set DB_READ_ONLY=true on stateless API replicas)
+DB_READ_ONLY = os.getenv("DB_READ_ONLY", "false").lower() in ("true", "1", "yes")
+
+# S3 / Cloudflare R2 Artifact Sync Configuration
+STORAGE_SYNC_ENABLED = os.getenv("STORAGE_SYNC_ENABLED", "false").lower() in ("true", "1", "yes")
+S3_ENDPOINT_URL = os.getenv("S3_ENDPOINT_URL", "") or None
+S3_BUCKET = os.getenv("S3_BUCKET", "")
+S3_PREFIX = os.getenv("S3_PREFIX", "volvantage").strip("/")
+S3_REGION = os.getenv("S3_REGION", "auto")

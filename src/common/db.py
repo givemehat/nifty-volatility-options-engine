@@ -3,16 +3,28 @@ Embedded DuckDB Database connection manager and schema definitions.
 AlphaGrey uses DuckDB for local, high-performance analytical storage without an external DB server.
 """
 
+import os
 import duckdb
 import pandas as pd
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from src.config import DB_PATH
 
+
+def is_db_read_only() -> bool:
+    """Return True when this process is restricted to read-only DuckDB access."""
+    return os.getenv("DB_READ_ONLY", "false").strip().lower() in ("true", "1", "yes")
+
+
 def get_connection(read_only: bool = False) -> duckdb.DuckDBPyConnection:
     """
     Get a connection to the embedded DuckDB database.
+    Raises PermissionError if DB_READ_ONLY=true and write access is requested.
     """
+    if not read_only and is_db_read_only():
+        raise PermissionError(
+            "Write access to DuckDB is disabled because DB_READ_ONLY=true."
+        )
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     return duckdb.connect(str(DB_PATH), read_only=read_only)
 

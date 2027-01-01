@@ -9,11 +9,24 @@ from apscheduler.triggers.interval import IntervalTrigger
 from apscheduler.triggers.cron import CronTrigger
 from src.module_volatility.pipeline import run_volatility_pipeline
 from src.module_options.pipeline import run_options_pipeline
+from src.common.storage import is_sync_enabled, upload_artifacts
+
+
+def _sync_after_job(job_name: str) -> None:
+    if not is_sync_enabled():
+        return
+    try:
+        res = upload_artifacts()
+        print(f"[{datetime.datetime.now()}] [SYNC] {job_name} artifact upload: {res}")
+    except Exception as e:
+        print(f"[{datetime.datetime.now()}] [SYNC ERROR] {job_name} artifact upload failed: {e}")
+
 
 def job_update_volatility():
     print(f"[{datetime.datetime.now()}] [CRON] Triggered Realized Volatility Pipeline...")
     try:
         run_volatility_pipeline()
+        _sync_after_job("volatility")
     except Exception as e:
         print(f"Error in scheduled volatility job: {e}")
 
@@ -21,6 +34,7 @@ def job_update_options():
     print(f"[{datetime.datetime.now()}] [CRON] Triggered Options Liquidity Screener Pipeline...")
     try:
         run_options_pipeline()
+        _sync_after_job("options")
     except Exception as e:
         print(f"Error in scheduled options job: {e}")
 
