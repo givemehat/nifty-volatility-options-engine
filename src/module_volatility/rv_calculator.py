@@ -13,7 +13,7 @@ MU_1_INV_SQ = np.pi / 2.0  # approximately 1.5707963
 def compute_daily_realized_volatility(df_intraday: pd.DataFrame) -> pd.DataFrame:
     """
     Compute daily realized variance metrics from intraday OHLCV bars.
-    
+
     Returns DataFrame with columns:
     [symbol, date, rv_daily, rv_annualized, bv_daily, jump_component, close_price]
     """
@@ -21,7 +21,7 @@ def compute_daily_realized_volatility(df_intraday: pd.DataFrame) -> pd.DataFrame
         return pd.DataFrame()
 
     df = df_intraday.copy()
-    
+
     # Ensure datetime parsing
     if "datetime" in df.columns:
         df["datetime"] = pd.to_datetime(df["datetime"])
@@ -36,36 +36,44 @@ def compute_daily_realized_volatility(df_intraday: pd.DataFrame) -> pd.DataFrame
 
     daily_results = []
     for day, group in df.groupby("date"):
-        if len(group) < 3:  # Need at least a few bars to compute intraday returns
+
+        if len(group) < 3:
             continue
-            
+
         prices = group["close"].values.astype(float)
-        # Avoid division by zero or invalid log
-        valid_mask = (prices[:-1] > 0) & (prices[1:] > 0)
+
+        valid_mask = (
+            np.isfinite(prices[:-1])
+            & np.isfinite(prices[1:])
+            & (prices[:-1] > 0)
+            & (prices[1:] > 0)
+        )
+
         if not np.any(valid_mask):
             continue
-            
-        log_returns = np.log(prices[1:] / prices[:-1])
-        log_returns = log_returns[np.isfinite(log_returns)]
-        
+
+        log_returns = np.log(
+            prices[1:][valid_mask] / prices[:-1][valid_mask]
+        )
+
         if len(log_returns) < 2:
             continue
-            
+
         # 1. Realized Variance (RV): sum of squared log returns
         rv_daily = float(np.sum(log_returns ** 2))
-        
+
         # 2. Bipower Variation (BV): jump-robust variance
         abs_ret = np.abs(log_returns)
         bv_daily = float(MU_1_INV_SQ * np.sum(abs_ret[1:] * abs_ret[:-1]))
-        
+
         # 3. Jump Component: J_t = max(0, RV_t - BV_t)
         jump_comp = max(0.0, rv_daily - bv_daily)
-        
+
         # 4. Annualized Realized Volatility (assuming 252 trading days)
         rv_ann = float(np.sqrt(rv_daily * 252.0))
-        
+
         last_close = float(prices[-1])
-        
+
         daily_results.append({
             "symbol": symbol,
             "date": day,
@@ -75,7 +83,7 @@ def compute_daily_realized_volatility(df_intraday: pd.DataFrame) -> pd.DataFrame
             "jump_component": jump_comp,
             "close_price": last_close,
         })
-        
+
     res_df = pd.DataFrame(daily_results)
     if not res_df.empty:
         res_df = res_df.sort_values("date").reset_index(drop=True)
